@@ -90,10 +90,8 @@ const subjectChatFlow = ai.defineFlow(
   async ({ messages }) => {
     const response = await ai.generate({
       model: 'googleai/gemini-2.5-flash',
-      prompt: {
-        system: systemPrompt,
-        messages: messages,
-      },
+      prompt: messages,
+      system: systemPrompt,
     });
 
     const responseText = response.text;
