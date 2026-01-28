@@ -1,0 +1,144 @@
+/**
+ * Core Philosophy: This ruleset enforces a user-centric security model for the
+ * TutorConnect application. The primary principle is that users have explicit
+ * control over their own data. The model distinguishes between private student
+ * profiles and public tutor profiles to facilitate discoverability.
+ *
+ * Data Structure: The data is organized into top-level collections for profiles
+ * (`studentProfiles`, `tutorProfiles`) and a generic `/users` path that contains
+ * user-specific subcollections for `sessions` and `reviews`. This structure
+ * uses path-based ownership to scope access.
+ *
+ * Key Security Decisions:
+ * - Student Profiles (`/studentProfiles`): Kept private. Only the owner can
+ *   read or write their own profile. Listing all students is disabled.
+ * - Tutor Profiles (`/tutorProfiles`): Publicly readable and listable to allow
+ *   students to find tutors. Only the tutor who owns the profile can write to it.
+ * - Sessions (`/users/{userId}/sessions`): Treated as collaborative documents.
+ *   Access is restricted to the two participants (`studentId` and `tutorId`)
+ *   listed within the session document.
+ * - Reviews (`/users/{userId}/reviews`): Individual reviews are publicly readable,
+ *   but are owned and managed exclusively by the student who created them.
+ *
+ * Denormalization for Authorization: This ruleset relies on denormalization to
+ * function securely and efficiently. For example, `Session` documents contain
+ * both `studentId` and `tutorId` fields. This allows the rules to grant access
+ * to both participants with a direct check on the document, avoiding slow and
+ * costly `get()` calls to other collections.
+ *
+ * Structural Segregation: Profiles are segregated into separate `studentProfiles`
+ * and `tutorProfiles` collections, each with a distinct security posture
+ * (private vs. public-read). This prevents accidental data leakage and simplifies
+ * list operations.
+ */
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    //-------------------------------------------------------------------------
+    // Helper Functions
+    //-------------------------------------------------------------------------
+
+    /**
+     * Checks if the user is authenticated.
+     */
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    /**
+     * Checks if the authenticated user's UID matches the provided userId.
+     * This is the foundation of the ownership model.
+     */
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    /**
+     * Verifies that a document exists before an update or delete operation.
+     * This prevents operations on non-existent documents from being processed.
+     */
+    function isExistingDocument() {
+      return resource != null;
+    }
+
+    /**
+     * Validates that a field is immutable and cannot be changed during an update.
+     * Essential for protecting ownership and relational integrity fields.
+     */
+    function isImmutable(field) {
+      return request.resource.data[field] == resource.data[field];
+    }
+
+    //-------------------------------------------------------------------------
+    // Collection Rules
+    //-------------------------------------------------------------------------
+
+    /**
+     * @description Controls access to private student profiles.
+     * @path /studentProfiles/{studentId}
+     * @allow (create) An authenticated user can create their own profile document.
+     * @deny (get) A user tries to read another student's profile.
+     * @principle Restricts access to a user's own data tree. All operations
+     *            (read and write) are restricted to the document owner.
+     */
+    match /studentProfiles/{studentId} {
+      allow get: if isOwner(studentId);
+      allow list: if false; // Disallow listing all students for privacy.
+      allow create: if isOwner(studentId) && request.resource.data.id == studentId;
+      allow update: if isOwner(studentId) && isExistingDocument() && isImmutable('id');
+      allow delete: if isOwner(studentId) && isExistingDocument();
+    }
+
+    /**
+     * @description Controls access to public tutor profiles.
+     * @path /tutorProfiles/{tutorId}
+     * @allow (list) Any user, including unauthenticated ones, can list all tutor profiles.
+     * @deny (update) A user tries to modify a tutor profile they do not own.
+     * @principle Implements a "Public Read with Owner-Only Writes" model. This allows
+     *            for discoverability while ensuring only tutors can manage their own data.
+     */
+    match /tutorProfiles/{tutorId} {
+      allow get: if true;
+      allow list: if true;
+      allow create: if isOwner(tutorId) && request.resource.data.id == tutorId;
+      allow update: if isOwner(tutorId) && isExistingDocument() && isImmutable('id');
+      allow delete: if isOwner(tutorId) && isExistingDocument();
+    }
+
+    match /users/{userId} {
+
+      /**
+       * @description Controls access to collaborative tutoring sessions.
+       * @path /users/{userId}/sessions/{sessionId}
+       * @allow (get) A student or tutor can read a session document they are a part of.
+       * @deny (update) A user who is not the student or tutor for the session tries to modify it.
+       * @principle Implements a "Shared Access (Closed Collaborators)" model. Access is
+       *            granted if the user's UID is present in the `studentId` or `tutorId` field.
+       */
+      match /sessions/{sessionId} {
+        allow get: if isSignedIn() && (request.auth.uid == resource.data.studentId || request.auth.uid == resource.data.tutorId);
+        allow list: if isOwner(userId); // Allow a user to list sessions under their own path.
+        allow create: if isOwner(userId) && (request.resource.data.studentId == userId || request.resource.data.tutorId == userId);
+        allow update: if isExistingDocument() && (request.auth.uid == resource.data.studentId || request.auth.uid == resource.data.tutorId) && isImmutable('studentId') && isImmutable('tutorId');
+        allow delete: if isExistingDocument() && (request.auth.uid == resource.data.studentId || request.auth.uid == resource.data.tutorId);
+      }
+
+      /**
+       * @description Controls access to reviews written by students about tutors.
+       * @path /users/{userId}/reviews/{reviewId}
+       * @allow (get) Any user can read a review.
+       * @deny (create) A user tries to create a review under another student's ID.
+       * @principle Implements "Public Read with Owner-Only Writes". Reviews are public,
+       *            but only the student author (`studentId`) can create, update, or delete them.
+       */
+      match /reviews/{reviewId} {
+        allow get: if true;
+        allow list: if isOwner(userId); // Only the student can list all reviews they have written.
+        allow create: if isOwner(userId) && request.resource.data.studentId == userId;
+        allow update: if isExistingDocument() && isOwner(resource.data.studentId) && isImmutable('studentId') && isImmutable('tutorId');
+        allow delete: if isExistingDocument() && isOwner(resource.data.studentId);
+      }
+    }
+  }
+}

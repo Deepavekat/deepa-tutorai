@@ -1,0 +1,282 @@
+{
+  "entities": {
+    "StudentProfile": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "StudentProfile",
+      "type": "object",
+      "description": "Represents a student's profile in the TutorConnect application.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the StudentProfile entity."
+        },
+        "firstName": {
+          "type": "string",
+          "description": "The first name of the student."
+        },
+        "lastName": {
+          "type": "string",
+          "description": "The last name of the student."
+        },
+        "email": {
+          "type": "string",
+          "description": "The email address of the student.",
+          "format": "email"
+        },
+        "dateOfBirth": {
+          "type": "string",
+          "description": "The date of birth of the student.",
+          "format": "date-time"
+        },
+        "gradeLevel": {
+          "type": "string",
+          "description": "The grade level of the student."
+        },
+        "learningStyle": {
+          "type": "string",
+          "description": "The learning style of the student (e.g., visual, auditory, kinesthetic)."
+        },
+        "subjectsOfInterest": {
+          "type": "array",
+          "description": "A list of subjects that the student is interested in learning.",
+          "items": {
+            "type": "string"
+          }
+        }
+      },
+      "required": [
+        "id",
+        "firstName",
+        "lastName",
+        "email"
+      ]
+    },
+    "TutorProfile": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "TutorProfile",
+      "type": "object",
+      "description": "Represents a tutor's profile in the TutorConnect application.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the TutorProfile entity."
+        },
+        "firstName": {
+          "type": "string",
+          "description": "The first name of the tutor."
+        },
+        "lastName": {
+          "type": "string",
+          "description": "The last name of the tutor."
+        },
+        "email": {
+          "type": "string",
+          "description": "The email address of the tutor.",
+          "format": "email"
+        },
+        "dateOfBirth": {
+          "type": "string",
+          "description": "The date of birth of the tutor.",
+          "format": "date-time"
+        },
+        "subjectsTaught": {
+          "type": "array",
+          "description": "A list of subjects that the tutor is qualified to teach.",
+          "items": {
+            "type": "string"
+          }
+        },
+        "qualifications": {
+          "type": "string",
+          "description": "A description of the tutor's qualifications and experience."
+        },
+        "hourlyRate": {
+          "type": "number",
+          "description": "The tutor's hourly rate for tutoring services."
+        },
+        "profilePictureUrl": {
+          "type": "string",
+          "description": "URL to the tutor's profile picture.",
+          "format": "uri"
+        }
+      },
+      "required": [
+        "id",
+        "firstName",
+        "lastName",
+        "email",
+        "hourlyRate"
+      ]
+    },
+    "Session": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "Session",
+      "type": "object",
+      "description": "Represents a tutoring session booked through the TutorConnect application.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the Session entity."
+        },
+        "studentId": {
+          "type": "string",
+          "description": "Reference to StudentProfile. (Relationship: StudentProfile 1:N Session)"
+        },
+        "tutorId": {
+          "type": "string",
+          "description": "Reference to TutorProfile. (Relationship: TutorProfile 1:N Session)"
+        },
+        "subject": {
+          "type": "string",
+          "description": "The subject being tutored in the session."
+        },
+        "startTime": {
+          "type": "string",
+          "description": "The start time of the tutoring session.",
+          "format": "date-time"
+        },
+        "endTime": {
+          "type": "string",
+          "description": "The end time of the tutoring session.",
+          "format": "date-time"
+        },
+        "status": {
+          "type": "string",
+          "description": "The status of the session (e.g., scheduled, completed, cancelled)."
+        }
+      },
+      "required": [
+        "id",
+        "studentId",
+        "tutorId",
+        "subject",
+        "startTime",
+        "endTime",
+        "status"
+      ]
+    },
+    "Review": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "Review",
+      "type": "object",
+      "description": "Represents a review of a tutor by a student.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the Review entity."
+        },
+        "studentId": {
+          "type": "string",
+          "description": "Reference to StudentProfile. (Relationship: StudentProfile 1:N Review)"
+        },
+        "tutorId": {
+          "type": "string",
+          "description": "Reference to TutorProfile. (Relationship: TutorProfile 1:N Review)"
+        },
+        "rating": {
+          "type": "number",
+          "description": "The rating given by the student to the tutor (e.g., 1-5 stars)."
+        },
+        "comment": {
+          "type": "string",
+          "description": "The student's comments about the tutor."
+        },
+        "dateCreated": {
+          "type": "string",
+          "description": "The date the review was created.",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "id",
+        "studentId",
+        "tutorId",
+        "rating",
+        "dateCreated"
+      ]
+    }
+  },
+  "auth": {
+    "providers": [
+      "password",
+      "anonymous"
+    ]
+  },
+  "firestore": {
+    "structure": [
+      {
+        "path": "/studentProfiles/{studentId}",
+        "definition": {
+          "entityName": "StudentProfile",
+          "schema": {
+            "$ref": "#/backend/entities/StudentProfile"
+          },
+          "description": "Stores student profile information.  The document ID is the Firebase Auth UID. Enables path-based ownership.",
+          "params": [
+            {
+              "name": "studentId",
+              "description": "The unique identifier for the student, matching the Firebase Auth UID."
+            }
+          ]
+        }
+      },
+      {
+        "path": "/tutorProfiles/{tutorId}",
+        "definition": {
+          "entityName": "TutorProfile",
+          "schema": {
+            "$ref": "#/backend/entities/TutorProfile"
+          },
+          "description": "Stores tutor profile information. The document ID is the Firebase Auth UID. Enables path-based ownership.",
+          "params": [
+            {
+              "name": "tutorId",
+              "description": "The unique identifier for the tutor, matching the Firebase Auth UID."
+            }
+          ]
+        }
+      },
+      {
+        "path": "/users/{userId}/sessions/{sessionId}",
+        "definition": {
+          "entityName": "Session",
+          "schema": {
+            "$ref": "#/backend/entities/Session"
+          },
+          "description": "Stores tutoring session data under the respective user's (student or tutor) document. The `userId` refers to the ID of either the student or the tutor who created the session.",
+          "params": [
+            {
+              "name": "userId",
+              "description": "The ID of the user (student or tutor) who owns the session."
+            },
+            {
+              "name": "sessionId",
+              "description": "The unique identifier for the tutoring session."
+            }
+          ]
+        }
+      },
+      {
+        "path": "/users/{userId}/reviews/{reviewId}",
+        "definition": {
+          "entityName": "Review",
+          "schema": {
+            "$ref": "#/backend/entities/Review"
+          },
+          "description": "Stores reviews given by students for tutors. The `userId` represents the student's ID.",
+          "params": [
+            {
+              "name": "userId",
+              "description": "The ID of the student who wrote the review."
+            },
+            {
+              "name": "reviewId",
+              "description": "The unique identifier for the review."
+            }
+          ]
+        }
+      }
+    ],
+    "reasoning": "This Firestore structure is designed to support the TutorConnect application, focusing on secure user authentication and data management for student and tutor profiles, sessions, and reviews. The design prioritizes authorization independence by avoiding hierarchical `get()` calls in security rules, ensures clear authorization intent, and uses Database-based Access Control (DBAC) based solely on `request.auth.uid`. Structural segregation is used to enforce homogeneous security postures within collections, and a membership map is employed for collaborative data access. The structure is designed to facilitate secure `list` operations. \n\nAuthorization Independence is achieved primarily through path-based ownership and denormalization. For example, sessions and reviews are stored under the user (student or tutor) that owns them, and any authorization data needed in child collections are denormalized.\n\nThe structure implements Structural Segregation by dedicating specific collections to store user profiles (`studentProfiles` and `tutorProfiles`), sessions (`/users/{userId}/sessions/{sessionId}`), and reviews (`/users/{userId}/reviews/{reviewId}`). This ensures that documents within a single collection share the same security requirements.\n\nAccess Modeling is implemented using path-based ownership for user profiles (`/studentProfiles/{userId}` and `/tutorProfiles/{userId}`). Collaborative data access is facilitated through the session and review collections.\n\nQAPs are supported through structural segregation. Lists of tutors can be securely retrieved from `/tutorProfiles`, and access to individual tutor profiles is controlled through path-based rules based on the tutor's `userId`."
+  }
+}
