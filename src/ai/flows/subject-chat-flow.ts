@@ -15,12 +15,12 @@ const ChatMessageSchema = z.object({
   content: z.string(),
 });
 
-export const SubjectChatInputSchema = z.object({
+const SubjectChatInputSchema = z.object({
   messages: z.array(ChatMessageSchema).describe('The history of the conversation.'),
 });
 export type SubjectChatInput = z.infer<typeof SubjectChatInputSchema>;
 
-export const SubjectChatOutputSchema = z.object({
+const SubjectChatOutputSchema = z.object({
   content: z.string().describe("The chatbot's response."),
 });
 export type SubjectChatOutput = z.infer<typeof SubjectChatOutputSchema>;
