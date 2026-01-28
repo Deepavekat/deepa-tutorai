@@ -88,6 +88,11 @@ const subjectChatFlow = ai.defineFlow(
     outputSchema: SubjectChatOutputSchema,
   },
   async ({ messages }) => {
+    // Rule 1: At the start of a new conversation, ask for the subject.
+    if (messages.length === 0) {
+      return { content: "Which subject do you want to chat with me?" };
+    }
+
     const response = await ai.generate({
       model: 'googleai/gemini-2.5-flash',
       prompt: messages,
