@@ -2,7 +2,7 @@ import Image from 'next/image';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { Search, ChevronRight } from 'lucide-react';
+import { Search, ChevronRight, Bot } from 'lucide-react';
 import { TutorCard } from '@/components/TutorCard';
 import { tutors, subjects } from '@/lib/data';
 import { PlaceHolderImages } from '@/lib/placeholder-images';
@@ -31,7 +31,9 @@ export default function Home() {
                   </Link>
                 </Button>
                 <Button size="lg" variant="outline" asChild>
-                  <Link href="/ai-tutor-match">Try AI Tutor Match</Link>
+                  <Link href="/chatbot">
+                    Chat with AI Tutor <Bot className="ml-2" />
+                    </Link>
                 </Button>
               </div>
             </div>

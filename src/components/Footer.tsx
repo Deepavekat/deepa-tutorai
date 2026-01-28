@@ -18,6 +18,7 @@ export function Footer() {
             <ul className="mt-4 space-y-2 text-sm">
               <li><Link href="/" className="text-muted-foreground hover:text-primary">Find a Tutor</Link></li>
               <li><Link href="/ai-tutor-match" className="text-muted-foreground hover:text-primary">AI Tutor Match</Link></li>
+              <li><Link href="/chatbot" className="text-muted-foreground hover:text-primary">AI Chatbot</Link></li>
               <li><Link href="#" className="text-muted-foreground hover:text-primary">Subjects</Link></li>
             </ul>
           </div>

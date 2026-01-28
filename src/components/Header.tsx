@@ -1,7 +1,7 @@
 'use client';
 
 import Link from 'next/link';
-import { BookOpenCheck, LogOut } from 'lucide-react';
+import { BookOpenCheck, LogOut, Bot } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { useUser, useAuth } from '@/firebase';
 import { signOut } from 'firebase/auth';
@@ -44,6 +44,9 @@ export function Header() {
             </Button>
             <Button variant="ghost" asChild>
               <Link href="/ai-tutor-match">AI Match</Link>
+            </Button>
+            <Button variant="ghost" asChild>
+              <Link href="/chatbot">Chatbot</Link>
             </Button>
             {isUserLoading ? (
               <div className="flex items-center space-x-2">
@@ -113,6 +116,9 @@ export function Header() {
                    </DropdownMenuItem>
                    <DropdownMenuItem asChild>
                     <Link href="/ai-tutor-match">AI Match</Link>
+                   </DropdownMenuItem>
+                   <DropdownMenuItem asChild>
+                    <Link href="/chatbot">Chatbot</Link>
                    </DropdownMenuItem>
                   <DropdownMenuSeparator />
                   <DropdownMenuItem onClick={handleLogout}>
